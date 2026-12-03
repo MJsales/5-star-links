@@ -53,7 +53,7 @@ code { background: var(--panel-2); padding: 1px 6px; border-radius: 6px; font-si
 
 /* layout */
 .layout { flex: 1; display: grid; grid-template-columns: 1fr 380px; min-height: 0; }
-.chat-col { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-right: 1px solid var(--line); }
+.work-col { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-right: 1px solid var(--line); }
 .clips-col { display: flex; flex-direction: column; min-height: 0; background: var(--panel); }
 @media (max-width: 1050px) { .layout { grid-template-columns: 1fr 300px; } }
 
@@ -61,7 +61,7 @@ code { background: var(--panel-2); padding: 1px 6px; border-radius: 6px; font-si
 .banner button { color: var(--gold); border-color: rgba(253, 224, 71, .4); }
 
 /* chat */
-.chat { flex: 1; overflow-y: auto; padding: 22px 18px 8px; display: flex; flex-direction: column; gap: 12px; }
+.feed { flex: 1; overflow-y: auto; padding: 22px 18px 8px; display: flex; flex-direction: column; gap: 12px; }
 .empty { margin: auto; text-align: center; max-width: 520px; }
 .empty-star { font-size: 44px; color: var(--accent); text-shadow: 0 0 30px rgba(168, 85, 247, .6); }
 .empty h1 { font-size: 24px; margin: 8px 0 6px; }
@@ -91,7 +91,8 @@ code { background: var(--panel-2); padding: 1px 6px; border-radius: 6px; font-si
 .composer { display: flex; gap: 8px; align-items: flex-end; margin: 8px 18px 10px; padding: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
 .composer:focus-within { border-color: var(--line-strong); }
 .composer textarea { flex: 1; resize: none; background: transparent; border: none; outline: none; padding: 8px 4px; max-height: 160px; line-height: 1.4; }
-.activity { margin: 0 18px 12px; font-size: 12px; color: var(--muted); }
+.activity { font-size: 12px; color: var(--muted); margin-left: auto; position: relative; }
+.activity[open] .log { position: absolute; right: 0; bottom: 28px; width: 520px; max-height: 260px; z-index: 5; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
 .activity summary { cursor: pointer; padding: 4px 0; }
 #activityLast { color: var(--accent-2); margin-left: 6px; }
 .log { max-height: 140px; overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-family: Consolas, "Courier New", monospace; color: #86efac; white-space: pre-wrap; }
@@ -145,3 +146,47 @@ code { background: var(--panel-2); padding: 1px 6px; border-radius: 6px; font-si
 .confirm-body { display: grid !important; grid-template-columns: 200px 1fr; gap: 16px; padding-top: 16px !important; }
 .confirm-body video { width: 200px; aspect-ratio: 9 / 16; background: #000; border-radius: 10px; }
 .confirm-body > div { display: flex; flex-direction: column; gap: 10px; }
+
+/* tabs */
+.tabs { display: flex; gap: 4px; background: var(--bg); border: 1px solid var(--line); border-radius: 11px; padding: 3px; -webkit-app-region: no-drag; }
+.tabs button { padding: 6px 16px; border-radius: 8px; color: var(--muted); font-weight: 600; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+.tabs button.active { background: var(--panel-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.ap-dot { width: 7px; height: 7px; border-radius: 50%; background: transparent; }
+.ap-dot.on { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+.tab-panel { padding: 14px 18px 0; }
+
+/* cards */
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.card h2 { font-size: 16px; }
+.card-head { display: flex; align-items: center; justify-content: space-between; }
+.card label { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; color: var(--muted); }
+.card input[type=text], .card input[type=number], .card select, .card textarea, .opts select {
+  background: var(--panel-2); border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; color: var(--text); outline: none; width: 100%;
+}
+.card textarea { resize: vertical; font-family: inherit; }
+.card input:focus, .card select:focus, .card textarea:focus { border-color: var(--accent); }
+.row3 { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 12px; }
+.row-actions { display: flex; align-items: center; gap: 12px; justify-content: flex-end; }
+.row-actions .muted { margin-right: auto; font-size: 12.5px; }
+.card .toggle, .opts .toggle { flex-direction: row; align-items: center; gap: 7px; color: var(--text); font-size: 12.5px; display: flex; }
+.mini { flex-direction: row !important; align-items: center; gap: 8px !important; }
+.mini select { width: auto; }
+
+/* switch */
+.switch { flex-direction: row !important; align-items: center; gap: 10px !important; cursor: pointer; }
+.switch input { display: none; }
+.switch span { width: 40px; height: 22px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--line-strong); position: relative; transition: .2s; }
+.switch span::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--muted); transition: .2s; }
+.switch input:checked + span { background: var(--accent); border-color: var(--accent); }
+.switch input:checked + span::after { left: 20px; background: #fff; }
+.switch b { color: var(--text); font-size: 13px; }
+
+/* options row under composer */
+.opts { display: flex; align-items: center; gap: 14px; margin: 0 18px 12px; font-size: 12.5px; color: var(--muted); flex-wrap: wrap; }
+.opts label { display: flex; align-items: center; gap: 6px; }
+.opts select { width: auto; padding: 4px 8px; }
+.seg { display: flex; background: var(--panel); border: 1px solid var(--line); border-radius: 9px; padding: 2px; }
+.seg button { padding: 4px 10px; border-radius: 7px; color: var(--muted); font-size: 12.5px; }
+.seg button.on { background: var(--panel-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.msg.system { align-self: flex-start; background: transparent; border: 1px dashed var(--line); color: var(--muted); font-size: 13px; }
+.kind { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-2); }

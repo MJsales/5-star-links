@@ -126,10 +126,16 @@ async function probeDuration(file) {
 async function getInfo(source) {
   if (isUrl(source)) {
     const j = JSON.parse(await ytdlp(['--dump-json', '--no-download', '--no-playlist', source], 90000));
-    return { source, title: j.title, channel: j.channel || j.uploader, duration: j.duration, thumbnail: j.thumbnail, id: j.id };
+    return {
+      source, title: j.title, channel: j.channel || j.uploader, duration: j.duration, thumbnail: j.thumbnail, id: j.id,
+      views: j.view_count || 0, uploadDate: j.upload_date || '',
+      // YouTube's "most replayed" graph: the single best free signal for where the good part is.
+      heatmap: (j.heatmap || []).map(h => ({ s: h.start_time, e: h.end_time, v: h.value })),
+      chapters: (j.chapters || []).map(c => ({ s: c.start_time, e: c.end_time, title: c.title })),
+    };
   }
   if (!fs.existsSync(source)) throw new Error('File not found: ' + source);
-  return { source, title: path.basename(source, path.extname(source)), channel: '', duration: await probeDuration(source), id: null };
+  return { source, title: path.basename(source, path.extname(source)), channel: '', duration: await probeDuration(source), id: null, views: 0, heatmap: [], chapters: [] };
 }
 
 // ----------------------------------------------------------- transcript ----
@@ -181,7 +187,7 @@ function parseTimestamp(t) {
 function wordsFromSubtitleText(text) {
   const words = [];
   const blocks = text.replace(/\r/g, '').split(/\n\n+/);
-  let lastLine = '';
+  let lastLine = '', lastEnd = -1;
   for (const b of blocks) {
     const lines = b.split('\n');
     const ti = lines.findIndex(l => l.includes('-->'));
@@ -189,8 +195,9 @@ function wordsFromSubtitleText(text) {
     const [a, c] = lines[ti].split('-->');
     const s = parseTimestamp(a), e = parseTimestamp(c);
     const body = lines.slice(ti + 1).join(' ').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
-    if (!body || body === lastLine) continue;
-    lastLine = body;
+    // Rolling captions repeat the previous cue back-to-back; real repeats (a chorus) are kept.
+    if (!body || (body === lastLine && s <= lastEnd + 0.05)) continue;
+    lastLine = body; lastEnd = e;
     const ws = body.split(' ');
     ws.forEach((w, i) => words.push({ w, s: s + ((e - s) * i) / ws.length, e: s + ((e - s) * (i + 1)) / ws.length }));
   }
@@ -254,6 +261,31 @@ async function download(source, cacheDir) {
   await ytdlp(args, 30 * 60000);
   if (!fs.existsSync(out)) throw new Error('Download finished but the file is missing.');
   log('Download complete (' + (fs.statSync(out).size / 1048576).toFixed(1) + ' MB).');
+  return out;
+}
+
+// ---------------------------------------------------------------- search ---
+// YouTube search through yt-dlp (no API key). byDate = newest first.
+async function search(query, count, byDate) {
+  const prefix = (byDate ? 'ytsearchdate' : 'ytsearch') + (count || 10) + ':';
+  const out = await ytdlp(['--flat-playlist', '--dump-single-json', prefix + query], 90000);
+  const j = JSON.parse(out);
+  return (j.entries || []).filter(e => e && e.id).map(e => ({
+    id: e.id, url: 'https://www.youtube.com/watch?v=' + e.id, title: e.title || '',
+    channel: e.channel || e.uploader || '', duration: e.duration || 0, views: e.view_count || 0,
+    live: e.live_status === 'is_live' || e.live_status === 'is_upcoming',
+  }));
+}
+
+// Audio only, cached by video id (for song edits).
+async function downloadAudio(url, id, cacheDir) {
+  const out = path.join(cacheDir, 'audio-' + id + '.m4a');
+  if (fs.existsSync(out) && fs.statSync(out).size > 0) return out;
+  log('Downloading the song audio...');
+  const args = ['-f', 'ba[ext=m4a]/ba', '-x', '--audio-format', 'm4a', '--no-playlist', '-o', out.replace(/\.m4a$/, '.%(ext)s')].concat(STALL_ARGS, [url]);
+  if (TOOLS.ffmpeg && TOOLS.ffmpeg !== 'ffmpeg') args.unshift('--ffmpeg-location', path.dirname(TOOLS.ffmpeg));
+  await ytdlp(args, 10 * 60000);
+  if (!fs.existsSync(out)) throw new Error('Song download finished but the file is missing.');
   return out;
 }
 
@@ -359,16 +391,17 @@ function captionChunks(words, start, end) {
 // Turns caption chunks into one transparent video stream via ffmpeg's concat
 // demuxer (one PNG per caption, a blank PNG for gaps), so the clip needs one
 // overlay no matter how many captions there are.
-async function buildCaptionTrack(chunks, duration, dir) {
+async function buildCaptionTrack(chunks, duration, dir, render) {
+  render = render || renderCaption;
   const blank = path.join(dir, 'cap_blank.png');
-  await renderCaption('', blank);
+  await render('', blank);
   const entries = [];
   let t = 0;
   for (let i = 0; i < chunks.length; i++) {
     const c = chunks[i];
     if (c.s > t + 0.01) { entries.push([blank, c.s - t]); t = c.s; }
     const f = path.join(dir, 'cap_' + i + '.png');
-    await renderCaption(c.text, f);
+    await render(c.text, f);
     entries.push([f, c.e - t]);
     t = c.e;
   }
@@ -453,6 +486,8 @@ function evenMoments(duration, count, len) {
 
 module.exports = {
   setLogger, checkTools, installTools, isUrl, getInfo, getTranscript, transcriptForAI,
-  download, renderClip, evenMoments, captionChunks, fmt,
+  download, downloadAudio, search, renderClip, evenMoments, captionChunks, fmt,
+  // shared with edits.js
+  TOOLS, requireTools, buildCaptionTrack, loadFont, wrap, outlined, savePNG, slug, PImage,
   _test: { wordsFromJson3, wordsFromSubtitleText },
 };

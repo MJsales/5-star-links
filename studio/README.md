@@ -1,8 +1,32 @@
 # 5 Star Studio
 
-A desktop app (its own window, not a browser tab) with an AI assistant you chat with. Give it a YouTube link or a video file and tell it what you want. It finds the best moments in the transcript, renders vertical 9:16 TikTok clips with the title and word-by-word captions, and posts them to your TikTok.
+A desktop app (its own window) that clips videos for TikTok and does most of the work on its own. It runs on the 5 Star Splicer engine (`app/web.js`): the same cookie handling, stall-proof downloads and 9:16 layout. No paid AI is needed.
 
-It runs on the same engine as the 5 Star Splicer (`app/web.js`): the same cookie handling, stall-proof downloads, H.264-first formats and blurred 9:16 layout.
+## Three tabs
+
+**Clipper.** Paste a YouTube link or drop in a video file, then choose a mode:
+- *Best moments*: it finds the strongest parts and builds each clip around one.
+- *Split into parts*: it cuts the whole video back-to-back into Part 1, Part 2, and so on.
+
+Clips default to **1:30**. They're never shorter than **1:01** (you can change this in Settings), because TikTok's Creator Rewards only pays for videos over a minute. Every cut lands in a pause between sentences, never mid-word. You can also just type what you want, like "find a Kai Cenat stream and clip the 3 best moments", and it searches YouTube, picks a video and clips it.
+
+**Edits.** Enter a show or character ("SpongeBob") and a song. It then:
+1. Pulls synced lyrics from lrclib.net.
+2. Finds the song on YouTube and picks the catchiest stretch (the chorus plus YouTube's most-replayed part).
+3. Finds a matching scene for each lyric line. For example, "walking through the fire" becomes a search for SpongeBob plus fire.
+4. Cuts the scenes full-screen to the music with the lyrics on screen.
+
+**Autopilot.** Turn it on, list what to look for, and choose how often it runs. While the app is open, it finds a fresh video each run, clips it, and can post the clips too. It never uses the same video twice.
+
+## How it decides (no AI needed)
+
+- **YouTube's "most replayed" graph**: where viewers actually rewatch.
+- **Speech energy and hype words** ("no way", "bro", "crazy", laughter and so on).
+- **Natural pauses** for the start and end of each clip.
+
+## Optional: free local AI (Ollama)
+
+Install Ollama from ollama.com and leave it running. Then open Settings and click **Download model** (the default is `qwen2.5:7b`, about 4.7 GB). With Ollama running, the AI picks from the rules' shortlist, writes the on-screen titles and TikTok captions, turns plain-English requests into searches, and picks scenes for edits. Without it, everything still works on the rules alone.
 
 ## Run it
 
@@ -14,50 +38,31 @@ npm install
 npm start
 ```
 
-On first launch, open **Settings** (the gear icon):
+If the yellow bar says ffmpeg or yt-dlp is missing, click **Install them**. This uses winget on Windows and Homebrew on Mac.
 
-1. **Claude API key.** Create one at console.anthropic.com under API keys and paste it in. It's stored encrypted on this computer.
-2. **Install tools.** If ffmpeg or yt-dlp shows ✗, click **Install tools**. This uses winget on Windows and Homebrew on Mac.
-3. **TikTok** (optional, only needed for posting). See the next section.
+## Connect TikTok (for posting)
 
-## Connect TikTok
+1. Go to developers.tiktok.com, create an app, and add **Login Kit** (Desktop) and **Content Posting API**.
+2. Add the redirect URI `http://localhost:3455/callback/` and the scopes `user.info.basic`, `video.upload` and `video.publish`.
+3. Paste the Client key and Client secret into Settings, then click **Connect TikTok**.
 
-1. Go to developers.tiktok.com, create an app, and add **Login Kit** and **Content Posting API**.
-2. Under Login Kit, choose **Desktop** and add this redirect URI: `http://localhost:3455/callback/`
-3. Turn on these scopes: `user.info.basic`, `video.upload` and `video.publish`.
-4. Paste the app's **Client key** and **Client secret** into Settings, then click **Connect TikTok**. A browser tab opens so you can approve access.
-
-**Posting modes**
-- **Send to TikTok drafts** (the default). The clip lands in your TikTok inbox, and you publish it from your phone. This works as soon as the app is set up.
-- **Publish right away.** Until TikTok audits and approves your app, TikTok forces these posts to "only me". Once the app is approved, they go public.
-
-**Ask me before each post** is on by default. With it on, the app shows you each clip and its caption before anything goes out.
-
-## Things to say to it
-
-- "Clip the 3 best moments from https://youtube.com/watch?v=…"
-- "Find the 5 funniest parts, 30 seconds each, and send them to my drafts"
-- "Make clips about the money advice only"
-- "Post my unposted clips"
-- "Redo the second clip but start 5 seconds earlier"
-
-You can also drag a video file onto the window. For local files, captions only work if a matching `.srt` or `.vtt` file sits next to the video with the same name. Without one, the app makes evenly spaced clips.
+By default, clips go to your **TikTok drafts**, and you publish them from your phone. Until TikTok approves the app, "Publish right away" posts are set to only you.
 
 ## Build an installer
 
 ```
-npm run dist:win    # Windows .exe installer (run on Windows)
-npm run dist:mac    # Mac .dmg (run on a Mac)
+npm run dist:win    # run on Windows
+npm run dist:mac    # run on a Mac
 ```
 
 ## Files
 
 | File | Purpose |
 |---|---|
-| `main.js` | Window and the wiring between the UI and the engine |
-| `src/agent.js` | The assistant: the Claude API plus its tools (get_video, find_best_moments, make_clips, list_clips, post_clip) |
-| `src/clipper.js` | yt-dlp/ffmpeg: info, transcripts, downloads, 9:16 rendering, captions |
-| `src/tiktok.js` | TikTok sign-in (PKCE) and chunked upload/posting |
-| `src/settings.js` | Settings and the clip library (keys encrypted with the OS keychain) |
-| `renderer/` | The UI |
-| `test/` | `node test/clip-test.js`, `agent-test.js`, `tiktok-test.js` |
+| `src/brain.js` | Where to cut, which moments to use, which video to grab, and reading typed commands |
+| `src/edits.js` | Song edits: lyrics, song section, scene matching, rendering |
+| `src/pipelines.js` | Jobs: clip, find-and-clip, edit, post, Autopilot |
+| `src/clipper.js` | yt-dlp/ffmpeg: search, info, transcripts, downloads, 9:16 rendering, captions |
+| `src/llm.js` | Optional local AI through Ollama |
+| `src/tiktok.js` | TikTok sign-in and posting |
+| `test/` | `node test/<name>-test.js` |

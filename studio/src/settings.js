@@ -8,19 +8,29 @@ let dir = null;
 let safe = null;
 
 const DEFAULTS = {
-  anthropicKey: '',
-  model: 'claude-sonnet-5-5',
+  useAI: true,                // local AI via Ollama; rules take over when it's off or not running
+  ollamaUrl: 'http://127.0.0.1:11434',
+  ollamaModel: 'qwen2.5:7b',
   tiktokClientKey: '',
   tiktokClientSecret: '',
   tiktokRedirectPort: 3455,
   postMode: 'draft',          // 'draft' = lands in TikTok inbox, you tap publish; 'direct' = posts straight away
   askBeforePosting: true,
   captions: true,
-  defaultClipLength: 45,
+  defaultClipLength: 90,
+  creatorRewards: true,       // never cut a clip under 61s (TikTok pays only for videos over 1 minute)
+  editLength: 25,
+  autopilot: false,
+  autopilotTopics: 'streamer funny moments\nkai cenat stream highlights\nispeed stream best moments\npodcast heated moments',
+  autopilotEveryHours: 6,
+  autopilotClips: 3,
+  autopilotPost: false,
+  autopilotLastRun: 0,
+  usedVideos: [],
   outputDir: '',
   tiktok: null,               // { access_token, refresh_token, expires_at, open_id, display_name }
 };
-const SECRET_FIELDS = ['anthropicKey', 'tiktokClientSecret', 'tiktok'];
+const SECRET_FIELDS = ['tiktokClientSecret', 'tiktok'];
 
 function init(userDataDir, safeStorage, defaultOutputDir) {
   dir = userDataDir;
@@ -74,7 +84,17 @@ function set(patch) {
 function publicView() {
   const s = get();
   return {
-    model: s.model,
+    useAI: s.useAI,
+    ollamaUrl: s.ollamaUrl,
+    ollamaModel: s.ollamaModel,
+    creatorRewards: s.creatorRewards,
+    editLength: s.editLength,
+    autopilot: s.autopilot,
+    autopilotTopics: s.autopilotTopics,
+    autopilotEveryHours: s.autopilotEveryHours,
+    autopilotClips: s.autopilotClips,
+    autopilotPost: s.autopilotPost,
+    autopilotLastRun: s.autopilotLastRun,
     tiktokClientKey: s.tiktokClientKey,
     tiktokRedirectPort: s.tiktokRedirectPort,
     postMode: s.postMode,
@@ -82,7 +102,6 @@ function publicView() {
     captions: s.captions,
     defaultClipLength: s.defaultClipLength,
     outputDir: s.outputDir,
-    hasAnthropicKey: !!s.anthropicKey,
     hasTiktokSecret: !!s.tiktokClientSecret,
     tiktokAccount: s.tiktok ? (s.tiktok.display_name || 'Connected') : null,
   };

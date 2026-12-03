@@ -9,48 +9,106 @@
 <body>
 <header class="topbar">
   <div class="brand"><span class="star">★</span> 5 STAR <b>STUDIO</b></div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="clipper" class="active">Clipper</button>
+    <button role="tab" data-tab="edits">Edits</button>
+    <button role="tab" data-tab="autopilot">Autopilot <span id="apDot" class="ap-dot"></span></button>
+  </nav>
   <div class="top-right">
+    <button id="aiChip" class="chip off" title="Local AI status">AI: checking…</button>
     <button id="tiktokChip" class="chip off" title="TikTok account">TikTok: not connected</button>
-    <button id="newChatBtn" class="ghost" title="Start a new conversation">New chat</button>
     <button id="settingsBtn" class="ghost icon" title="Settings" aria-label="Settings">⚙</button>
   </div>
 </header>
 
 <main class="layout">
-  <section class="chat-col">
+  <section class="work-col">
     <div id="setupBanner" class="banner hidden"></div>
-    <div id="chat" class="chat">
-      <div id="empty" class="empty">
-        <div class="empty-star">★</div>
-        <h1>What are we clipping?</h1>
-        <p>Paste a YouTube link or drop a video file, and tell me what you want.</p>
-        <div class="suggestions">
-          <button data-fill="Clip the 3 best moments from ">Clip the 3 best moments from…</button>
-          <button data-fill="Find the funniest 5 parts of this video and make 30 second clips: ">Funniest 5 parts as 30s clips…</button>
-          <button data-send="Send all my unposted clips to my TikTok drafts">Send unposted clips to TikTok drafts</button>
+
+    <!-- EDITS -->
+    <div id="tab-edits" class="tab-panel hidden">
+      <div class="card">
+        <h2>Song edit</h2>
+        <p class="hint">Pick a show or character and a song. It grabs the catchiest part of the song, finds a matching scene for each lyric line, and puts the lyrics on screen.</p>
+        <div class="row2">
+          <label>Edit of<input id="eTheme" type="text" placeholder="SpongeBob"></label>
+          <label>Song<input id="eSong" type="text" placeholder="Through the Fire and Flames – DragonForce"></label>
+        </div>
+        <div class="row-actions">
+          <label class="mini">Length
+            <select id="eLength"><option value="15">15s</option><option value="20">20s</option><option value="25" selected>25s</option><option value="30">30s</option><option value="45">45s</option><option value="60">60s</option></select>
+          </label>
+          <label class="toggle"><input id="ePost" type="checkbox"> Post when done</label>
+          <button id="editBtn" class="primary">Make edit</button>
         </div>
       </div>
     </div>
+
+    <!-- AUTOPILOT -->
+    <div id="tab-autopilot" class="tab-panel hidden">
+      <div class="card">
+        <div class="card-head">
+          <h2>Autopilot</h2>
+          <label class="switch"><input id="apOn" type="checkbox"><span></span><b id="apOnLabel">Off</b></label>
+        </div>
+        <p class="hint">While the app is open, it finds a fresh video on its own, clips the best moments and (if you want) posts them. It never uses the same video twice.</p>
+        <label>What to look for (one per line; it picks one each run)<textarea id="apTopics" rows="4"></textarea></label>
+        <div class="row3">
+          <label>Run every<select id="apEvery"><option value="1">1 hour</option><option value="3">3 hours</option><option value="6">6 hours</option><option value="12">12 hours</option><option value="24">24 hours</option></select></label>
+          <label>Clips per run<input id="apClips" type="number" min="1" max="10"></label>
+          <label>After clipping<select id="apPost"><option value="false">Just save them</option><option value="true">Post them (no asking)</option></select></label>
+        </div>
+        <div class="row-actions">
+          <span id="apStatus" class="muted"></span>
+          <button id="apSave" class="ghost">Save</button>
+          <button id="apRunNow" class="primary">Run now</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="feed" class="feed">
+      <div id="empty" class="empty">
+        <div class="empty-star">★</div>
+        <h1>What are we clipping?</h1>
+        <p>Paste a link, or just tell it what to go find.</p>
+        <div class="suggestions">
+          <button data-send="find a streamer clip with crazy moments and clip the 3 best">Find a streamer video and clip the 3 best moments</button>
+          <button data-fill="split this into 1:30 parts ">Split a video into 1:30 parts…</button>
+          <button data-tab-go="edits">Make a SpongeBob edit to a song</button>
+        </div>
+      </div>
+    </div>
+
     <div id="progress" class="progress hidden"><div class="bar"><i></i></div><span></span></div>
     <form id="composer" class="composer">
       <button type="button" id="attachBtn" class="ghost icon" title="Choose a video file" aria-label="Choose a video file">＋</button>
-      <textarea id="input" rows="1" placeholder="Paste a link or say what you want…"></textarea>
-      <button type="submit" id="sendBtn" class="primary">Send</button>
+      <textarea id="input" rows="1" placeholder="Paste a YouTube link, or “find a Kai Cenat stream and clip it”"></textarea>
+      <button type="submit" id="sendBtn" class="primary">Go</button>
       <button type="button" id="stopBtn" class="danger hidden">Stop</button>
     </form>
-    <details class="activity">
-      <summary>Activity <span id="activityLast"></span></summary>
-      <div id="log" class="log"></div>
-    </details>
+    <div class="opts">
+      <div class="seg" role="radiogroup" aria-label="Clip mode">
+        <button type="button" data-mode="moments" class="on">Best moments</button>
+        <button type="button" data-mode="parts">Split into parts</button>
+      </div>
+      <label>Clips <select id="oCount"><option>1</option><option>2</option><option selected>3</option><option>5</option><option>8</option></select></label>
+      <label>Length <select id="oLen"><option value="61">1:01</option><option value="75">1:15</option><option value="90" selected>1:30</option><option value="120">2:00</option><option value="180">3:00</option></select></label>
+      <label class="toggle"><input id="oPost" type="checkbox"> Post when done</label>
+      <details class="activity">
+        <summary>Activity <span id="activityLast"></span></summary>
+        <div id="log" class="log"></div>
+      </details>
+    </div>
   </section>
 
   <aside class="clips-col">
     <div class="clips-head">
-      <h2>Clips <span id="clipCount" class="count">0</span></h2>
-      <select id="clipFilter" aria-label="Filter clips">
+      <h2>Library <span id="clipCount" class="count">0</span></h2>
+      <select id="clipFilter" aria-label="Filter">
         <option value="all">All</option>
+        <option value="clip">Clips</option>
+        <option value="edit">Edits</option>
         <option value="unposted">Not posted</option>
-        <option value="posted">Posted</option>
       </select>
     </div>
     <div id="clips" class="clips"></div>
@@ -64,17 +122,22 @@
   <div class="sheet">
     <div class="sheet-head"><h2 id="settingsTitle">Settings</h2><button class="ghost icon" data-close aria-label="Close">✕</button></div>
     <div class="sheet-body">
-      <h3>AI</h3>
-      <label><span>Claude API key <small id="keyState"></small></span><input id="sAnthropicKey" type="password" placeholder="sk-ant-…" autocomplete="off"></label>
-      <p class="hint">Get one at console.anthropic.com → API keys. Stored encrypted on this computer.</p>
-      <label>Model<input id="sModel" type="text"></label>
+      <h3>Local AI (free)</h3>
+      <label class="toggle"><input id="sUseAI" type="checkbox"> Use a local AI model through Ollama to pick moments and write titles</label>
+      <div class="inline"><span id="aiState" class="muted"></span><button type="button" id="pullBtn" class="ghost hidden">Download model</button></div>
+      <p class="hint">Install Ollama from ollama.com and leave it running. Without it, the app still works using its own rules: YouTube's most-replayed graph, how fast people are talking, and hype words.</p>
+      <div class="row2">
+        <label>Model<input id="sModel" type="text" placeholder="qwen2.5:7b"></label>
+        <label>Ollama address<input id="sOllama" type="text"></label>
+      </div>
 
       <h3>Clips</h3>
       <div class="row2">
-        <label>Default clip length (seconds)<input id="sLength" type="number" min="15" max="180"></label>
+        <label>Default length (seconds)<input id="sLength" type="number" min="15" max="600"></label>
         <label class="toggle"><input id="sCaptions" type="checkbox"> Burn in captions</label>
       </div>
-      <label>Save clips to
+      <label class="toggle"><input id="sRewards" type="checkbox"> Keep every clip over 1 minute (needed for TikTok Creator Rewards)</label>
+      <label>Save to
         <div class="inline"><input id="sOutputDir" type="text" readonly><button type="button" id="pickFolderBtn" class="ghost">Change</button></div>
       </label>
       <div class="tools-row"><span id="toolsState"></span><button type="button" id="installToolsBtn" class="ghost hidden">Install tools</button></div>
