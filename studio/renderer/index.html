@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: file:; media-src file:">
+<title>5 Star Studio</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="star">★</span> 5 STAR <b>STUDIO</b></div>
+  <div class="top-right">
+    <button id="tiktokChip" class="chip off" title="TikTok account">TikTok: not connected</button>
+    <button id="newChatBtn" class="ghost" title="Start a new conversation">New chat</button>
+    <button id="settingsBtn" class="ghost icon" title="Settings" aria-label="Settings">⚙</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="chat-col">
+    <div id="setupBanner" class="banner hidden"></div>
+    <div id="chat" class="chat">
+      <div id="empty" class="empty">
+        <div class="empty-star">★</div>
+        <h1>What are we clipping?</h1>
+        <p>Paste a YouTube link or drop a video file, and tell me what you want.</p>
+        <div class="suggestions">
+          <button data-fill="Clip the 3 best moments from ">Clip the 3 best moments from…</button>
+          <button data-fill="Find the funniest 5 parts of this video and make 30 second clips: ">Funniest 5 parts as 30s clips…</button>
+          <button data-send="Send all my unposted clips to my TikTok drafts">Send unposted clips to TikTok drafts</button>
+        </div>
+      </div>
+    </div>
+    <div id="progress" class="progress hidden"><div class="bar"><i></i></div><span></span></div>
+    <form id="composer" class="composer">
+      <button type="button" id="attachBtn" class="ghost icon" title="Choose a video file" aria-label="Choose a video file">＋</button>
+      <textarea id="input" rows="1" placeholder="Paste a link or say what you want…"></textarea>
+      <button type="submit" id="sendBtn" class="primary">Send</button>
+      <button type="button" id="stopBtn" class="danger hidden">Stop</button>
+    </form>
+    <details class="activity">
+      <summary>Activity <span id="activityLast"></span></summary>
+      <div id="log" class="log"></div>
+    </details>
+  </section>
+
+  <aside class="clips-col">
+    <div class="clips-head">
+      <h2>Clips <span id="clipCount" class="count">0</span></h2>
+      <select id="clipFilter" aria-label="Filter clips">
+        <option value="all">All</option>
+        <option value="unposted">Not posted</option>
+        <option value="posted">Posted</option>
+      </select>
+    </div>
+    <div id="clips" class="clips"></div>
+  </aside>
+</main>
+
+<div id="dropzone" class="dropzone hidden"><div>Drop a video to clip it</div></div>
+
+<!-- Settings -->
+<div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <div class="sheet">
+    <div class="sheet-head"><h2 id="settingsTitle">Settings</h2><button class="ghost icon" data-close aria-label="Close">✕</button></div>
+    <div class="sheet-body">
+      <h3>AI</h3>
+      <label><span>Claude API key <small id="keyState"></small></span><input id="sAnthropicKey" type="password" placeholder="sk-ant-…" autocomplete="off"></label>
+      <p class="hint">Get one at console.anthropic.com → API keys. Stored encrypted on this computer.</p>
+      <label>Model<input id="sModel" type="text"></label>
+
+      <h3>Clips</h3>
+      <div class="row2">
+        <label>Default clip length (seconds)<input id="sLength" type="number" min="15" max="180"></label>
+        <label class="toggle"><input id="sCaptions" type="checkbox"> Burn in captions</label>
+      </div>
+      <label>Save clips to
+        <div class="inline"><input id="sOutputDir" type="text" readonly><button type="button" id="pickFolderBtn" class="ghost">Change</button></div>
+      </label>
+      <div class="tools-row"><span id="toolsState"></span><button type="button" id="installToolsBtn" class="ghost hidden">Install tools</button></div>
+
+      <h3>TikTok</h3>
+      <div class="inline"><span id="tiktokState" class="muted"></span><button type="button" id="connectBtn" class="primary">Connect TikTok</button><button type="button" id="disconnectBtn" class="ghost hidden">Disconnect</button></div>
+      <div class="row2">
+        <label>Client key<input id="sClientKey" type="text" autocomplete="off"></label>
+        <label><span>Client secret <small id="secretState"></small></span><input id="sClientSecret" type="password" autocomplete="off"></label>
+      </div>
+      <p class="hint">From your app at developers.tiktok.com (add Login Kit + Content Posting API). Redirect URI to register: <code id="redirectUri"></code></p>
+      <div class="row2">
+        <label>When posting
+          <select id="sPostMode">
+            <option value="draft">Send to TikTok drafts (I publish from my phone)</option>
+            <option value="direct">Publish right away</option>
+          </select>
+        </label>
+        <label class="toggle"><input id="sAsk" type="checkbox"> Ask me before each post</label>
+      </div>
+      <label>Callback port<input id="sPort" type="number" min="1024" max="65535"></label>
+    </div>
+    <div class="sheet-foot"><span id="saveMsg" class="muted"></span><button id="saveSettingsBtn" class="primary">Save</button></div>
+  </div>
+</div>
+
+<!-- Confirm post -->
+<div id="confirmModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+  <div class="sheet narrow">
+    <div class="sheet-head"><h2 id="confirmTitle">Post to TikTok?</h2></div>
+    <div class="sheet-body confirm-body">
+      <video id="confirmVideo" controls muted playsinline></video>
+      <div>
+        <p id="confirmClipTitle" class="clip-title"></p>
+        <label>Caption<textarea id="confirmCaption" rows="5"></textarea></label>
+        <p id="confirmMode" class="hint"></p>
+      </div>
+    </div>
+    <div class="sheet-foot"><button id="confirmNo" class="ghost">Skip</button><button id="confirmYes" class="primary">Post it</button></div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

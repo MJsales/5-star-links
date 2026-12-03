@@ -1,0 +1,31 @@
+{
+  "name": "5star-studio",
+  "productName": "5 Star Studio",
+  "version": "0.1.0",
+  "description": "Desktop app with an AI assistant that finds the best moments in a video, clips them for TikTok, and posts them.",
+  "main": "main.js",
+  "author": "5 Star Links",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test:clip": "node test/clip-test.js",
+    "dist:win": "electron-builder --win nsis",
+    "dist:mac": "electron-builder --mac dmg"
+  },
+  "dependencies": {
+    "pureimage": "^0.4.18"
+  },
+  "devDependencies": {
+    "electron": "^43.8.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "xyz.5starlinks.studio",
+    "productName": "5 Star Studio",
+    "files": ["main.js", "preload.js", "src/**", "renderer/**", "package.json"],
+    "win": { "target": "nsis", "icon": "../app/launcher/winres/icon256.png" },
+    "mac": { "target": "dmg", "category": "public.app-category.video" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true }
+  }
+}
