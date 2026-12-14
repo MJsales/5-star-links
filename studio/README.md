@@ -30,7 +30,9 @@ Install Ollama from ollama.com and leave it running. Then open Settings and clic
 
 ## Run it
 
-You need Node.js 20 or newer.
+**Windows, easiest:** double-click `Start 5 Star Studio.bat`. The first run installs everything, puts a **5 Star Studio** shortcut on your Desktop, and opens the app. After that, just use the Desktop shortcut.
+
+Or from a terminal (needs Node.js 20 or newer):
 
 ```
 cd studio

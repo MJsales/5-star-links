@@ -22,6 +22,7 @@ function createWindow() {
     backgroundColor: '#050208',
     title: '5 Star Studio',
     autoHideMenuBar: true,
+    icon: path.join(__dirname, process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false },
   });
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));

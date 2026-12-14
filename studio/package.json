@@ -23,8 +23,8 @@
   "build": {
     "appId": "xyz.5starlinks.studio",
     "productName": "5 Star Studio",
-    "files": ["main.js", "preload.js", "src/**", "renderer/**", "package.json"],
-    "win": { "target": "nsis", "icon": "../app/launcher/winres/icon256.png" },
+    "files": ["main.js", "preload.js", "icon.ico", "icon.png", "src/**", "renderer/**", "package.json"],
+    "win": { "target": "nsis", "icon": "icon.ico" },
     "mac": { "target": "dmg", "category": "public.app-category.video" },
     "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true }
   }
